@@ -77,7 +77,7 @@ class DispatchResult(BaseModel):
 
 headers = {
 	"Authorization": f"Bearer {os.getenv("GITHUB_TOKEN")}",
-	"X-GitHub-Api-Version": "2022-11-28",
+	"X-GitHub-Api-Version": "2026-03-10",
 }
 
 
@@ -86,7 +86,7 @@ def dispatch_workflow(
 ) -> DispatchResult | None:
 	try:
 		url = f"https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow}/dispatches"
-		payload = {"ref": ref, "inputs": inputs, "return_run_details": True}
+		payload = {"ref": ref, "inputs": inputs}
 		response = requests.post(url, headers=headers, json=payload, timeout=30)
 		response.raise_for_status()
 		result = DispatchResult.model_validate(response.json())
