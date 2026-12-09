@@ -55,11 +55,24 @@ class WorkflowRun(BaseModel):
 	conclusion: CheckConclusion | None = None
 	html_url: str
 
+	def is_started(self) -> bool:
+		return self.is_finished() or self.status not in [
+			"pending",
+			"queued",
+			"requested",
+			"waiting",
+		]
+
 	def is_finished(self) -> bool:
 		return self.conclusion is not None
 
 	def is_successful(self) -> bool:
 		return self.conclusion in ["success", "neutral", "skipped"]
+
+
+class DispatchResult(BaseModel):
+	workflow_run_id: int
+	html_url: str
 
 
 headers = {
@@ -68,21 +81,26 @@ headers = {
 }
 
 
-def dispatch_workflow(owner: str, repo: str, workflow: str, ref: str, inputs: dict) -> bool:
+def dispatch_workflow(
+	owner: str, repo: str, workflow: str, ref: str, inputs: dict
+) -> DispatchResult | None:
 	try:
 		url = f"https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow}/dispatches"
-		payload = {"ref": ref, "inputs": inputs}
+		payload = {"ref": ref, "inputs": inputs, "return_run_details": True}
 		response = requests.post(url, headers=headers, json=payload, timeout=30)
 		response.raise_for_status()
+		result = DispatchResult.model_validate(response.json())
 		util.log(
 			f"Successfully dispatched workflow:\n"
 			f"  Ref: {owner}/{repo}@{ref}\n"
 			f"  File: {workflow}\n"
 			f"  Inputs: {json.dumps(inputs)}\n"
+			f"  Run ID: {result.workflow_run_id}\n"
+			f"  Run URL: {result.html_url}\n"
 			f"  Status: {response.status_code}\n"
 			f"  Response: {response.text}"
 		)
-		return True
+		return result
 	except Exception as e:
 		util.gh_error(
 			f"Failed to dispatch workflow:\n"
@@ -93,32 +111,7 @@ def dispatch_workflow(owner: str, repo: str, workflow: str, ref: str, inputs: di
 			f"  Response: {_get_response_text(e)}"
 		)
 		util.gh_traceback()
-		return False
-
-
-def list_workflow_runs(
-	owner: str, repo: str, workflow: str, start_time_iso: str
-) -> list[WorkflowRun]:
-	try:
-		url = f"https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow}/runs"
-		params = {
-			"event": "workflow_dispatch",
-			"created": f">={start_time_iso}",
-		}
-		response = requests.get(url, headers=headers, params=params, timeout=30)
-		response.raise_for_status()
-		return [WorkflowRun.model_validate(run) for run in response.json().get("workflow_runs", [])]
-	except Exception as e:
-		util.gh_error(
-			f"Failed to list workflow runs:\n"
-			f"  Repo: {owner}/{repo}\n"
-			f"  Workflow: {workflow}\n"
-			f"  Start Time: {start_time_iso}\n"
-			f"  Status: {_get_status_code(e)}\n"
-			f"  Response: {_get_response_text(e)}"
-		)
-		util.gh_traceback()
-		return []
+		return None
 
 
 def get_workflow_run(owner: str, repo: str, run_id: int) -> WorkflowRun | None:

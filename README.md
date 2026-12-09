@@ -12,7 +12,7 @@ It's designed to be a compact alternative to the [`return-dispatch`](https://git
 steps:
 
 - name: Dispatch a workflow and wait for it to complete
-  uses: Wurst-Imperium/dispatch-and-wait@v1
+  uses: Wurst-Imperium/dispatch-and-wait@v2
   id: dispatch_and_wait
   with:
     token: ${{ secrets.YOUR_CUSTOM_GITHUB_TOKEN }}  # Must have actions:write permission
@@ -24,10 +24,10 @@ steps:
       {
         "some_input": "value"
       }
-    run_timeout_seconds: 600 # Default: 300
-    start_timeout_seconds: 120 # Default: 300
-    poll_interval_ms: 3000 # Default: 5000
-    do_summary: false # Default: true
+    run_timeout_seconds: 600  # Default: 300
+    start_timeout_seconds: 120  # Default: 300
+    poll_interval_ms: 3000  # Default: 5000
+    do_summary: false  # Default: true
 
 - name: Use the output run ID and URL
   run: |
@@ -37,26 +37,15 @@ steps:
 
 ### Workflow Being Dispatched
 
-As early as possible in the workflow, add the distinct ID to a **step name**. This is what allows the action to find the workflow run.
-
-The `echo` command is only there because every step needs a `uses` or `run`.
+The workflow being dispatched only needs a `workflow_dispatch` trigger.
 
 ```yaml
 name: Workflow to Dispatch
 
 on:
   workflow_dispatch:
-    inputs:
-      distinct_id:
-        description: Automatically set by the dispatch-and-wait action (leave blank if running manually)
-        required: false
 
-jobs:
-  some_job:
-    runs-on: ubuntu-latest
-    steps:
-    - name: Echo distinct ID ${{ inputs.distinct_id }}
-      run: echo ${{ inputs.distinct_id }}
+# If you still have the distinct_id input from v1 of this action, you can remove that now.
 ```
 
 ## Token Permissions
@@ -72,7 +61,7 @@ To be able to dispatch a workflow, you need to use a token that has the `actions
     example:
       runs-on: ubuntu-latest
       steps:
-      - uses: Wurst-Imperium/dispatch-and-wait@v1
+      - uses: Wurst-Imperium/dispatch-and-wait@v2
         with:
           token: ${{ github.token }}
           # ... other parameters ...
@@ -85,7 +74,7 @@ To be able to dispatch a workflow, you need to use a token that has the `actions
     example:
       runs-on: ubuntu-latest
       steps:
-      - uses: Wurst-Imperium/dispatch-and-wait@v1
+      - uses: Wurst-Imperium/dispatch-and-wait@v2
         with:
           token: ${{ secrets.YOUR_CUSTOM_GITHUB_TOKEN }}
           # ... other parameters ...

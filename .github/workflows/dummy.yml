@@ -9,17 +9,11 @@ on:
       fail:
         type: string
         required: true
-      distinct_id:
-        type: string
-        required: false
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-
-    - name: Echo distinct ID ${{ inputs.distinct_id }}
-      run: echo ${{ inputs.distinct_id }}
 
     - name: Sleep ${{ inputs.sleep }} seconds
       run: sleep ${{ inputs.sleep }}
